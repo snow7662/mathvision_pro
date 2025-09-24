@@ -1,0 +1,196 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 全局样式 */
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: #ffffff;
+  color: #333333;
+  line-height: 1.6;
+}
+
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 数学公式样式 */
+.katex {
+  font-size: 1.1em;
+}
+
+.katex-display {
+  margin: 1em 0;
+}
+
+/* 计算器按钮样式 */
+.calc-button {
+  @apply bg-white border border-gray-300 hover:bg-gray-50 active:bg-gray-100 
+         transition-all duration-150 rounded-lg shadow-sm text-center cursor-pointer
+         select-none flex items-center justify-center font-medium;
+  min-height: 48px;
+  touch-action: manipulation;
+}
+
+.calc-button:active {
+  transform: scale(0.98);
+}
+
+.calc-button.operator {
+  @apply bg-primary-500 text-white hover:bg-primary-600 active:bg-primary-700;
+}
+
+.calc-button.function {
+  @apply bg-math-function text-white hover:bg-green-600 active:bg-green-700;
+}
+
+.calc-button.number {
+  @apply bg-gray-100 hover:bg-gray-200 active:bg-gray-300;
+}
+
+.calc-button.equals {
+  @apply bg-orange-500 text-white hover:bg-orange-600 active:bg-orange-700;
+}
+
+/* 显示屏样式 */
+.calc-display {
+  @apply bg-gray-900 text-white p-4 rounded-lg font-mono text-right;
+  min-height: 80px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  word-break: break-all;
+  overflow-wrap: break-word;
+}
+
+.calc-display .expression {
+  @apply text-gray-400 text-sm mb-2;
+}
+
+.calc-display .result {
+  @apply text-white text-2xl font-bold;
+}
+
+/* 响应式设计 */
+@media screen and (max-width: 320px) {
+  .calc-button {
+    min-height: 40px;
+    font-size: 0.9rem;
+  }
+  
+  .calc-display {
+    font-size: 1.2rem;
+  }
+  
+  .calc-display .result {
+    font-size: 1.5rem;
+  }
+}
+
+@media screen and (min-width: 321px) and (max-width: 375px) {
+  .calc-button {
+    min-height: 44px;
+  }
+}
+
+@media screen and (min-width: 376px) and (max-width: 414px) {
+  .calc-button {
+    min-height: 48px;
+  }
+}
+
+@media screen and (min-width: 415px) and (max-width: 768px) {
+  .calc-button {
+    min-height: 52px;
+    font-size: 1.1rem;
+  }
+  
+  .calc-display {
+    font-size: 1.8rem;
+  }
+  
+  .calc-display .result {
+    font-size: 2.5rem;
+  }
+}
+
+/* 可视化图表样式 */
+.plot-container {
+  @apply bg-white rounded-lg shadow-lg p-4;
+  min-height: 400px;
+}
+
+.plot-controls {
+  @apply bg-gray-50 p-4 rounded-lg mb-4;
+}
+
+/* 动画效果 */
+.fade-enter-active, .fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+}
+
+.slide-enter-active, .slide-leave-active {
+  transition: transform 0.3s ease;
+}
+
+.slide-enter-from {
+  transform: translateX(-100%);
+}
+
+.slide-leave-to {
+  transform: translateX(100%);
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* 无障碍设计 */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 打印样式 */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  .calc-display {
+    background: white !important;
+    color: black !important;
+    border: 1px solid #ccc;
+  }
+}
