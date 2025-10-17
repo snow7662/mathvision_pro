@@ -322,19 +322,28 @@ export default {
         // 描述性统计
         const sorted = [...data].sort((a, b) => a - b)
         const mean = data.reduce((sum, val) => sum + val, 0) / n
-        const variance = data.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / (n - 1)
+        
+        // 样本方差（分母为n-1）
+        const variance = n > 1 ? 
+          data.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / (n - 1) : 0
         const std = Math.sqrt(variance)
         
+        // 中位数计算
         const median = n % 2 === 0 ? 
-          (sorted[n/2 - 1] + sorted[n/2]) / 2 : 
+          (sorted[Math.floor(n/2) - 1] + sorted[Math.floor(n/2)]) / 2 : 
           sorted[Math.floor(n/2)]
         
-        const q1 = sorted[Math.floor(n * 0.25)]
-        const q3 = sorted[Math.floor(n * 0.75)]
+        // 四分位数计算（更准确的方法）
+        const q1Index = Math.floor((n - 1) * 0.25)
+        const q3Index = Math.floor((n - 1) * 0.75)
+        const q1 = sorted[q1Index]
+        const q3 = sorted[q3Index]
         
-        // 计算偏度和峰度
-        const skewness = data.reduce((sum, val) => sum + Math.pow((val - mean) / std, 3), 0) / n
-        const kurtosis = data.reduce((sum, val) => sum + Math.pow((val - mean) / std, 4), 0) / n - 3
+        // 计算偏度和峰度（避免除零错误）
+        const skewness = std > 0 ? 
+          data.reduce((sum, val) => sum + Math.pow((val - mean) / std, 3), 0) / n : 0
+        const kurtosis = std > 0 ? 
+          data.reduce((sum, val) => sum + Math.pow((val - mean) / std, 4), 0) / n - 3 : 0
         
         return {
           mean,
@@ -349,18 +358,30 @@ export default {
           kurtosis
         }
       } else if (selectedOperation.value === 'normal_test') {
-        // 简化的正态性检验（Shapiro-Wilk近似）
+        // D'Agostino-Pearson正态性检验
+        if (n < 8) {
+          throw new Error('正态性检验至少需要8个数据点')
+        }
+        
         const mean = data.reduce((sum, val) => sum + val, 0) / n
         const variance = data.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / n
         const std = Math.sqrt(variance)
+        
+        if (std === 0) {
+          throw new Error('数据无变异，无法进行正态性检验')
+        }
         
         // 计算偏度和峰度
         const skewness = data.reduce((sum, val) => sum + Math.pow((val - mean) / std, 3), 0) / n
         const kurtosis = data.reduce((sum, val) => sum + Math.pow((val - mean) / std, 4), 0) / n - 3
         
-        // 简化的正态性检验统计量
-        const statistic = Math.abs(skewness) + Math.abs(kurtosis)
-        const p_value = statistic > 1 ? 0.01 : 0.1 // 简化的p值估计
+        // D'Agostino-Pearson检验统计量
+        const skewnessZ = skewness * Math.sqrt(n * (n - 1) / ((n - 2) * 6))
+        const kurtosisZ = kurtosis * Math.sqrt(n / 24)
+        const statistic = skewnessZ * skewnessZ + kurtosisZ * kurtosisZ
+        
+        // 简化的p值估计（基于卡方分布）
+        const p_value = statistic > 5.99 ? 0.01 : (statistic > 2.71 ? 0.05 : 0.2)
         
         return {
           statistic,
@@ -369,18 +390,41 @@ export default {
         }
       } else if (selectedOperation.value === 't_test_one_sample') {
         // 单样本t检验（检验均值是否等于0）
+        if (n < 2) {
+          throw new Error('t检验至少需要2个数据点')
+        }
+        
         const mean = data.reduce((sum, val) => sum + val, 0) / n
         const variance = data.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / (n - 1)
         const std = Math.sqrt(variance)
-        const se = std / Math.sqrt(n)
         
+        if (std === 0) {
+          throw new Error('数据无变异，无法进行t检验')
+        }
+        
+        const se = std / Math.sqrt(n)
         const t_statistic = mean / se
-        // 简化的p值计算（双尾检验）
-        const p_value = 2 * (1 - Math.min(0.5, Math.abs(t_statistic) / 4))
+        const df = n - 1
+        
+        // 改进的p值估计（基于t分布的近似）
+        const absT = Math.abs(t_statistic)
+        let p_value
+        if (absT > 3) {
+          p_value = 0.001
+        } else if (absT > 2.576) {
+          p_value = 0.01
+        } else if (absT > 1.96) {
+          p_value = 0.05
+        } else if (absT > 1.645) {
+          p_value = 0.1
+        } else {
+          p_value = 0.2
+        }
         
         return {
           statistic: t_statistic,
           p_value,
+          degrees_of_freedom: df,
           significant: p_value <= 0.05
         }
       }
@@ -390,12 +434,20 @@ export default {
 
     const formatNumber = (num) => {
       if (typeof num !== 'number' || isNaN(num)) return '-'
+      if (!isFinite(num)) return num.toString()
       
-      if (Math.abs(num) > 1000 || (Math.abs(num) < 0.001 && num !== 0)) {
-        return num.toExponential(4)
+      if (Math.abs(num) > 1e6 || (Math.abs(num) < 1e-4 && num !== 0)) {
+        return num.toExponential(3)
       }
       
-      return num.toFixed(4)
+      // 根据数值大小选择合适的小数位数
+      if (Math.abs(num) >= 100) {
+        return num.toFixed(2)
+      } else if (Math.abs(num) >= 1) {
+        return num.toFixed(4)
+      } else {
+        return num.toFixed(6)
+      }
     }
 
     const generateSampleData = () => {

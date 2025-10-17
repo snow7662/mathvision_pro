@@ -76,8 +76,13 @@
 
         <!-- 矩阵B输入（双矩阵运算时显示） -->
         <div v-if="needSecondMatrix" class="bg-gray-50 rounded-lg p-4">
-          <label class="block text-sm font-medium text-gray-700 mb-3">矩阵 B</label>
-          <div class="grid gap-1" :style="{ gridTemplateColumns: `repeat(${cols}, 1fr)` }">
+          <div class="flex justify-between items-center mb-3">
+            <label class="text-sm font-medium text-gray-700">矩阵 B</label>
+            <div class="text-xs text-gray-500">
+              {{ selectedOperation === 'multiply' ? `${cols}×${cols}` : `${rows}×${cols}` }}
+            </div>
+          </div>
+          <div class="grid gap-1" :style="{ gridTemplateColumns: `repeat(${getMatrixBCols()}, 1fr)` }">
             <input
               v-for="(value, index) in matrixB"
               :key="index"
@@ -292,11 +297,19 @@ export default {
     })
 
     const initializeMatrix = () => {
-      const size = rows.value * cols.value
-      matrixA.value = new Array(size).fill(0)
-      matrixB.value = new Array(size).fill(0)
+      const sizeA = rows.value * cols.value
+      matrixA.value = new Array(sizeA).fill(0)
+      
+      // 矩阵B的大小根据操作类型确定
+      const sizeB = selectedOperation.value === 'multiply' ? cols.value * cols.value : sizeA
+      matrixB.value = new Array(sizeB).fill(0)
+      
       result.value = null
       error.value = ''
+    }
+
+    const getMatrixBCols = () => {
+      return selectedOperation.value === 'multiply' ? cols.value : cols.value
     }
 
     const fillIdentityMatrix = () => {
@@ -342,7 +355,19 @@ export default {
         }
 
         if (needSecondMatrix.value) {
-          requestData.matrix2 = getMatrixFromArray(matrixB.value)
+          if (selectedOperation.value === 'multiply') {
+            // 矩阵乘法：B矩阵是 cols × cols
+            const matrixBData = []
+            for (let i = 0; i < cols.value; i++) {
+              matrixBData[i] = []
+              for (let j = 0; j < cols.value; j++) {
+                matrixBData[i][j] = matrixB.value[i * cols.value + j] || 0
+              }
+            }
+            requestData.matrix2 = matrixBData
+          } else {
+            requestData.matrix2 = getMatrixFromArray(matrixB.value)
+          }
         }
 
         // 尝试调用后端API
@@ -401,8 +426,20 @@ export default {
           return calculateInverse(matrix)
           
         case 'multiply':
-          const matrixB = getMatrixFromArray(matrixB.value)
-          return multiplyMatrices(matrix, matrixB)
+          let matrixBForMultiply
+          if (selectedOperation.value === 'multiply') {
+            // 重新构建矩阵B用于乘法
+            matrixBForMultiply = []
+            for (let i = 0; i < cols.value; i++) {
+              matrixBForMultiply[i] = []
+              for (let j = 0; j < cols.value; j++) {
+                matrixBForMultiply[i][j] = matrixB.value[i * cols.value + j] || 0
+              }
+            }
+          } else {
+            matrixBForMultiply = getMatrixFromArray(matrixB.value)
+          }
+          return multiplyMatrices(matrix, matrixBForMultiply)
           
         case 'add':
           const matrixB2 = getMatrixFromArray(matrixB.value)
@@ -600,7 +637,8 @@ export default {
       clearMatrix,
       calculate,
       formatNumber,
-      loadExample
+      loadExample,
+      getMatrixBCols
     }
   }
 }
